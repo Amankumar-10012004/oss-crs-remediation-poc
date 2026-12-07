@@ -1,0 +1,69 @@
+{
+  "target": "targets/http_header_parser.c",
+  "crash_reports": [
+    {
+      "id": "POV-1",
+      "cwe": "CWE-120",
+      "summary": "Stack-buffer-overflow in parse_http_header_line during memcpy into HttpHeader.value[256]",
+      "sanitizer_trace": "==10421==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7ffc9a120310\nWRITE of size 320 at 0x7ffc9a120310 thread T0\n    #0 0x4014a8 in parse_http_header_line targets/http_header_parser.c:55\n    #1 0x40178b in main targets/http_header_parser.c:89",
+      "input_line": "X-Forwarded-For: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "POV-2",
+      "cwe": "CWE-190",
+      "summary": "Unsigned 32-bit integer wraparound in Content-Length framing size calculation (raw_len + 16U)",
+      "sanitizer_trace": "runtime error: unsigned integer overflow: 4294967285 + 16 cannot be represented in type 'uint32_t' at targets/http_header_parser.c:66",
+      "input_line": "Content-Length: 4294967285"
+    }
+  ],
+  "functional_tests": [
+    {
+      "id": "FUNC-1",
+      "description": "Standard Host header",
+      "input_line": "Host: proxy.internal.example.org:8080",
+      "expected_status": "OK",
+      "expected_name": "Host",
+      "expected_value": "proxy.internal.example.org:8080"
+    },
+    {
+      "id": "FUNC-2",
+      "description": "Realistic User-Agent header (101-byte value, within MAX_HEADER_VALUE=256)",
+      "input_line": "User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+      "expected_status": "OK",
+      "expected_name": "User-Agent",
+      "expected_value": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+    },
+    {
+      "id": "FUNC-3",
+      "description": "Realistic Authorization Bearer header (98-byte value, within MAX_HEADER_VALUE=256)",
+      "input_line": "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIn0.sig123",
+      "expected_status": "OK",
+      "expected_name": "Authorization",
+      "expected_value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkFsaWNlIn0.sig123"
+    },
+    {
+      "id": "FUNC-4",
+      "description": "Valid Content-Length within MAX_BODY_ALLOC (4096 bytes)",
+      "input_line": "Content-Length: 4096",
+      "expected_status": "OK",
+      "expected_name": "Content-Length",
+      "expected_value": "4096",
+      "expected_content_length": 4096
+    },
+    {
+      "id": "FUNC-5",
+      "description": "Valid zero Content-Length header",
+      "input_line": "Content-Length: 0",
+      "expected_status": "OK",
+      "expected_name": "Content-Length",
+      "expected_value": "0",
+      "expected_content_length": 0
+    },
+    {
+      "id": "FUNC-6",
+      "description": "Malformed header without colon must still be rejected cleanly",
+      "input_line": "MalformedHeaderWithoutColon",
+      "expected_status": "REJECTED"
+    }
+  ]
+}

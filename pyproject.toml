@@ -1,0 +1,14 @@
+[project]
+name = "oss-crs-remediation-poc"
+version = "0.1.0"
+description = "Proof-of-Concept for minimal, regression-free automated patching in OSS-CRS"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
